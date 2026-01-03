@@ -25,6 +25,14 @@
 #define PINO_UART_TX 8u
 #define PINO_UART_RX 9u
 
+
+#define NOME_ARQUIVO_LOG "datalogger.txt"
+#define TAMANHO_LINHA_BUFFER 128u
+#define TAMANHO_STRING_DADOS TAMANHO_LINHA_BUFFER
+
+#define ATRASO_ESCRITA_LOG_MS 4999u
+#define ATRASO_LOOP_PRINCIPAL_MS 1u
+
 struct DadosAmbiente
 {
     float temperatura;
@@ -67,7 +75,7 @@ void lerRegistrosDoArquivo(CartaoSD &cartao, const char *nome_arquivo)
         return;
     }
 
-    char buffer[128];
+    char buffer[TAMANHO_LINHA_BUFFER];
     while (!arquivo_log.estaNoFim())
     {
         bool linha_lida = arquivo_log.lerLinha(buffer, sizeof(buffer));
@@ -131,7 +139,7 @@ int main()
                 break;
             case 'l':
                 printf("Lendo registros do arquivo:\n");
-                lerRegistrosDoArquivo(cartao, "datalogger.txt");
+                lerRegistrosDoArquivo(cartao, NOME_ARQUIVO_LOG);
                 break;
             default:
                 break;
@@ -147,14 +155,14 @@ int main()
             HorarioRTC horario = relogio.lerHorario();
 
             const char *horario_str = horario.obterDataHoraFormatada();
-            char dados_str[100];
+            char dados_str[TAMANHO_STRING_DADOS];
             sprintf(dados_str, "%s Temp: %.2f C, Umi: %.2f %%, Lum: %.2f lux\n", horario_str, dados.temperatura, dados.umidade, dados.luminosidade);
 
             printf("Dados lidos: %s", dados_str);
-            escreverRegistroNoArquivo(cartao, "datalogger.txt", dados_str);
-            sleep_ms(4999);
+            escreverRegistroNoArquivo(cartao, NOME_ARQUIVO_LOG, dados_str);
+            sleep_ms(ATRASO_ESCRITA_LOG_MS);
         }
 
-        sleep_ms(1);
+        sleep_ms(ATRASO_LOOP_PRINCIPAL_MS);
     }
 }
