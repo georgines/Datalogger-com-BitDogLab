@@ -1,7 +1,3 @@
-
-
-# add_subdirectory(bibliotecas/FreeRTOS)
-# set(HABILITAR_FREERTOS 1)
 add_subdirectory(bibliotecas/PortaSerial)
 add_subdirectory(bibliotecas/CartaoSD)
 add_subdirectory(bibliotecas/Aht10)
@@ -26,8 +22,7 @@ target_link_libraries(main
 		hardware_i2c
         pico_stdlib
 		pico_time
-		pico_sync
-        # FreeRTOS 
+		pico_sync 
         PortaSerial       
 		CartaoSD		
 		Aht10

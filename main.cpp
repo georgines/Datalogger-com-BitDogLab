@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "pico/stdlib.h"
+#include "pico/time.h"
 #include "hardware/i2c.h"
 #include "BH1750.h"
 #include "Aht10.h"
@@ -39,6 +40,16 @@ struct DadosAmbiente
     float umidade;
     float luminosidade;
 };
+
+bool timer_registro_callback(repeating_timer_t *rt)
+{
+    if (rt && rt->user_data)
+    {
+        volatile bool *flag = (volatile bool *)rt->user_data;
+        *flag = true;
+    }
+    return true;
+}
 
 bool escreverRegistroNoArquivo(CartaoSD &cartao, const char *nome_arquivo, const char *dados)
 {
@@ -120,6 +131,14 @@ int main()
 
     bool log_automatico = true;
 
+    volatile bool registro_periodico_flag = false;
+
+    repeating_timer_t registro_timer;
+    if (!add_repeating_timer_ms(ATRASO_ESCRITA_LOG_MS, timer_registro_callback, (void *)&registro_periodico_flag, &registro_timer))
+    {
+        printf("Falha ao criar timer repetitivo\n");
+    }
+
     while (true)
     {
 
@@ -146,8 +165,9 @@ int main()
             }
         }
 
-        if (sensorClima.disponivel() && log_automatico)
+        if (registro_periodico_flag && sensorClima.disponivel() && log_automatico)
         {
+            registro_periodico_flag = false;
             DadosAmbiente dados{};
             dados.luminosidade = sensorLuz.lerIntensidadeLuminosaLux();
             dados.temperatura = sensorClima.obterTemperaturaCelsius();
@@ -160,7 +180,6 @@ int main()
 
             printf("Dados lidos: %s", dados_str);
             escreverRegistroNoArquivo(cartao, NOME_ARQUIVO_LOG, dados_str);
-            sleep_ms(ATRASO_ESCRITA_LOG_MS);
         }
 
         sleep_ms(ATRASO_LOOP_PRINCIPAL_MS);
